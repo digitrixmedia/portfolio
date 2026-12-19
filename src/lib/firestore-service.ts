@@ -4,7 +4,6 @@ import {
   getDoc,
   getDocs,
   setDoc,
-  updateDoc,
   deleteDoc,
   query,
   where,
@@ -61,6 +60,44 @@ export function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 80) || `item-${Date.now()}`;
+}
+
+export function normalizeExternalUrl(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  if (/^(https?:\/\/|\/|mailto:|tel:)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
+
+export function formatAdminError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  try {
+    const parsed = JSON.parse(raw) as {
+      error?: string;
+      operationType?: string;
+      path?: string;
+      authInfo?: { email?: string | null; emailVerified?: boolean | null };
+    };
+    if (parsed && parsed.error) {
+      const lower = parsed.error.toLowerCase();
+      if (lower.includes('permission') || lower.includes('insufficient')) {
+        const signedInEmail = parsed.authInfo?.email;
+        if (signedInEmail && signedInEmail.toLowerCase() !== BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
+          return `Permission denied: you are signed in as "${signedInEmail}". Please sign out and sign in with "${BOOTSTRAPPED_ADMIN_EMAIL}".`;
+        }
+        if (parsed.authInfo && parsed.authInfo.emailVerified === false) {
+          return `Permission denied: verify the email address for "${signedInEmail || 'your account'}" before saving changes.`;
+        }
+        return `Firestore permission denied on "${parsed.path || 'record'}". Check your admin session (${signedInEmail || 'not signed in'}).`;
+      }
+      return parsed.error;
+    }
+  } catch {
+    // Plain error message
+  }
+  return raw || 'An unexpected error occurred.';
 }
 
 function normalizeTimestamp(val: unknown): string | null {
@@ -259,7 +296,7 @@ function sanitizeProjectPayload(projectId: string, input: Partial<Project>, isCr
     categoryName,
     projectType,
     description: (input.description || '').trim().slice(0, 1000),
-    thumbnailUrl: (input.thumbnailUrl || input.thumbnail || '').trim().slice(0, 1000),
+    thumbnailUrl: (input.thumbnailUrl || input.thumbnail || '').trim().slice(0, 2000),
     featured: Boolean(input.featured),
     status: input.status === 'draft' ? 'draft' : 'published',
     sortOrder: typeof input.sortOrder === 'number' ? Math.max(0, input.sortOrder) : 0,
@@ -274,16 +311,16 @@ function sanitizeProjectPayload(projectId: string, input: Partial<Project>, isCr
     payload.fullDescription = String(input.fullDescription).slice(0, 4000);
   }
   if (input.mediaUrl !== undefined) {
-    payload.mediaUrl = String(input.mediaUrl).slice(0, 1000);
+    payload.mediaUrl = String(input.mediaUrl).slice(0, 2000);
   }
   if (input.videoUrl !== undefined) {
-    payload.videoUrl = String(input.videoUrl).slice(0, 1000);
+    payload.videoUrl = String(input.videoUrl).slice(0, 2000);
   }
   if (input.websiteUrl !== undefined) {
-    payload.websiteUrl = String(input.websiteUrl).slice(0, 1000);
+    payload.websiteUrl = normalizeExternalUrl(String(input.websiteUrl)).slice(0, 2000);
   }
   if (input.instagramUrl !== undefined) {
-    payload.instagramUrl = String(input.instagramUrl).slice(0, 1000);
+    payload.instagramUrl = normalizeExternalUrl(String(input.instagramUrl)).slice(0, 2000);
   }
   if (input.year !== undefined) {
     payload.year = String(input.year).slice(0, 16);
@@ -312,7 +349,7 @@ function sanitizeProjectPayload(projectId: string, input: Partial<Project>, isCr
     : [];
   const videosArr = rawVideos
     .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
-    .map((u) => u.trim().slice(0, 1000))
+    .map((u) => u.trim().slice(0, 2000))
     .slice(0, 20);
   payload.videoUrls = videosArr;
 
@@ -356,22 +393,24 @@ export async function createProject(input: Partial<Project>): Promise<string> {
 
 export async function updateProject(projectId: string, input: Partial<Project>): Promise<void> {
   if (!db) throw new Error('Firestore is not configured.');
-  const path = `projects/${projectId}`;
+  const cleanId = projectId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 128);
+  const path = `projects/${cleanId}`;
   try {
-    const docRef = doc(db, 'projects', projectId);
+    const docRef = doc(db, 'projects', cleanId);
     const snap = await getDoc(docRef);
     const existingData = snap.exists() ? snap.data() : {};
     const merged: Partial<Project> = {
-      ...mapDocToProject(projectId, existingData),
+      ...mapDocToProject(cleanId, existingData),
       ...input,
     };
-    const payload = sanitizeProjectPayload(projectId, merged, false);
-    if (existingData.createdAt) {
+    const payload = sanitizeProjectPayload(cleanId, merged, false);
+    if (existingData.createdAt instanceof Timestamp) {
       payload.createdAt = existingData.createdAt;
     } else {
       payload.createdAt = serverTimestamp();
     }
-    await updateDoc(docRef, payload);
+    // Use setDoc (full document replace) to strip any stray legacy/Console fields blocked by hasOnly rules
+    await setDoc(docRef, payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -459,12 +498,12 @@ export async function updateCategory(
     const docRef = doc(db, 'categories', categoryId);
     const snap = await getDoc(docRef);
     const existingData = snap.exists() ? snap.data() : {};
-    await updateDoc(docRef, {
+    await setDoc(docRef, {
       categoryId,
       name: input.name.trim().slice(0, 80),
       slug: slugify(input.slug || input.name),
       sortOrder: typeof input.sortOrder === 'number' ? Math.max(0, input.sortOrder) : 0,
-      createdAt: existingData.createdAt || serverTimestamp(),
+      createdAt: existingData.createdAt instanceof Timestamp ? existingData.createdAt : serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -538,7 +577,7 @@ export async function createMediaAssetRecord(input: Omit<MediaAsset, 'mediaId' |
     mediaId,
     name: input.name.slice(0, 256),
     storagePath: input.storagePath.slice(0, 512),
-    url: input.url.slice(0, 1000),
+    url: input.url.slice(0, 2000),
     mediaType: input.mediaType,
     contentType: input.contentType.slice(0, 128),
     size: input.size,
@@ -620,16 +659,16 @@ export async function saveProfileSettings(profile: ProfileSettings): Promise<voi
       name: (profile.name || 'Shubh').trim().slice(0, 120),
       professionalTitle: (profile.professionalTitle || '').trim().slice(0, 160),
       bio: (profile.bio || '').trim().slice(0, 2000),
-      profileImage: (profile.profileImage || '').trim().slice(0, 1000),
+      profileImage: (profile.profileImage || '').trim().slice(0, 2000),
       email: (profile.email || '').trim().slice(0, 256),
       phone: (profile.phone || '').trim().slice(0, 40),
       whatsappNumber: (profile.whatsappNumber || '').trim().slice(0, 40),
-      website: (profile.website || '').trim().slice(0, 500),
+      website: normalizeExternalUrl(profile.website).slice(0, 1000),
       socialLinks: {
-        instagram: (profile.socialLinks?.instagram || '').trim().slice(0, 300),
-        linkedin: (profile.socialLinks?.linkedin || '').trim().slice(0, 300),
-        behance: (profile.socialLinks?.behance || '').trim().slice(0, 300),
-        website: (profile.website || profile.socialLinks?.website || '').trim().slice(0, 300),
+        instagram: normalizeExternalUrl(profile.socialLinks?.instagram).slice(0, 300),
+        linkedin: normalizeExternalUrl(profile.socialLinks?.linkedin).slice(0, 300),
+        behance: normalizeExternalUrl(profile.socialLinks?.behance).slice(0, 300),
+        website: normalizeExternalUrl(profile.website || profile.socialLinks?.website).slice(0, 300),
       },
       updatedAt: serverTimestamp(),
     });

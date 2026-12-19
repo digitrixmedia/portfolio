@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { MediaAsset, Project, ProfileSettings } from '../../types/portfolio';
 import { uploadPortfolioMedia, deleteStorageFileByPath } from '../../lib/storage-service';
-import { deleteMediaAssetRecord } from '../../lib/firestore-service';
+import { deleteMediaAssetRecord, formatAdminError } from '../../lib/firestore-service';
 
 interface MediaLibraryTabProps {
   mediaAssets: MediaAsset[];
@@ -60,6 +60,7 @@ export const MediaLibraryTab: React.FC<MediaLibraryTabProps> = ({
         p.thumbnailUrl === url ||
         p.mediaUrl === url ||
         p.videoUrl === url ||
+        p.videoUrls?.includes(url) ||
         p.galleryImages?.includes(url) ||
         p.images?.includes(url);
 
@@ -92,7 +93,7 @@ export const MediaLibraryTab: React.FC<MediaLibraryTabProps> = ({
         });
       }
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Upload failed.');
+      setUploadError(formatAdminError(err));
     } finally {
       setUploading(false);
       setUploadProgress(0);
@@ -120,7 +121,7 @@ export const MediaLibraryTab: React.FC<MediaLibraryTabProps> = ({
       await deleteMediaAssetRecord(deleteTarget.asset.mediaId);
       setDeleteTarget(null);
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Failed to delete asset.');
+      setUploadError(formatAdminError(err));
     } finally {
       setDeleting(false);
     }

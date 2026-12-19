@@ -243,7 +243,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
                 Unauthorized Account
               </h1>
               <p className="text-sm text-neutral-400 leading-relaxed">
-                The account <span className="text-white font-medium">{user.email}</span> is authenticated, but does not have administrator privileges in <code className="text-[#C8FF00]">/admins/{user.uid}</code>.
+                The account <span className="text-white font-medium">{user.email}</span> does not have administrator privileges. Please sign out and sign in with <span className="text-[#C8FF00] font-medium">digitrixmedia.agency@gmail.com</span>.
               </p>
             </div>
             <div className="flex flex-col gap-3">

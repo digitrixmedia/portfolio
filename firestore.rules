@@ -34,10 +34,10 @@ service cloud.firestore {
 
     function isAdmin() {
       return isVerified() && (
-        request.auth.token.email == 'digitrixmedia.agency@gmail.com' ||
+        request.auth.token.email.lower() == 'digitrixmedia.agency@gmail.com' ||
         (
           exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
-          request.auth.token.email != 'skylarkgroupindia@gmail.com'
+          request.auth.token.email.lower() != 'skylarkgroupindia@gmail.com'
         )
       );
     }
@@ -95,17 +95,17 @@ service cloud.firestore {
         && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 80
         && data.projectType in ['image', 'video', 'website', 'gallery']
         && data.description is string && data.description.size() <= 1000
-        && data.thumbnailUrl is string && data.thumbnailUrl.size() <= 1000
+        && data.thumbnailUrl is string && data.thumbnailUrl.size() <= 2000
         && data.featured is bool
         && data.status in ['published', 'draft']
         && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100000
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (!('fullDescription' in data) || (data.fullDescription is string && data.fullDescription.size() <= 4000))
-        && (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 1000))
-        && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 1000))
-        && (!('websiteUrl' in data) || (data.websiteUrl is string && data.websiteUrl.size() <= 1000))
-        && (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 1000))
+        && (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 2000))
+        && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 2000))
+        && (!('websiteUrl' in data) || (data.websiteUrl is string && data.websiteUrl.size() <= 2000))
+        && (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 2000))
         && (!('year' in data) || (data.year is string && data.year.size() <= 16))
         && (!('videoAspect' in data) || data.videoAspect in ['16:9', '9:16'])
         && (!('isVerticalReel' in data) || data.isVerticalReel is bool)
@@ -124,7 +124,7 @@ service cloud.firestore {
         && isValidId(data.mediaId)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 256
         && data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 512
-        && data.url is string && data.url.size() >= 1 && data.url.size() <= 1000
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 2000
         && data.mediaType in ['image', 'video']
         && data.contentType is string && data.contentType.size() <= 128
         && data.size is number && data.size >= 0
@@ -139,11 +139,11 @@ service cloud.firestore {
         && data.bio is string && data.bio.size() <= 2000
         && data.updatedAt is timestamp
         && (!('professionalTitle' in data) || (data.professionalTitle is string && data.professionalTitle.size() <= 160))
-        && (!('profileImage' in data) || (data.profileImage is string && data.profileImage.size() <= 1000))
+        && (!('profileImage' in data) || (data.profileImage is string && data.profileImage.size() <= 2000))
         && (!('email' in data) || (data.email is string && data.email.size() <= 256))
         && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
         && (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 40))
-        && (!('website' in data) || (data.website is string && data.website.size() <= 500))
+        && (!('website' in data) || (data.website is string && data.website.size() <= 1000))
         && (!('socialLinks' in data) || (data.socialLinks is map && data.socialLinks.keys().hasOnly(['instagram', 'linkedin', 'behance', 'website'])));
     }
 
@@ -184,7 +184,7 @@ service cloud.firestore {
       allow get: if isValidId(categoryId);
       allow list: if true;
       allow create: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().categoryId == categoryId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
-      allow update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().categoryId == existing().categoryId && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().categoryId == categoryId && (!('categoryId' in existing()) || incoming().categoryId == existing().categoryId) && (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt) && incoming().updatedAt == request.time;
       allow delete: if isAdmin() && isValidId(categoryId);
     }
 
@@ -193,7 +193,7 @@ service cloud.firestore {
       allow get: if isValidId(projectId) && (existing().status == 'published' || isAdmin());
       allow list: if existing().status == 'published' || isAdmin();
       allow create: if isAdmin() && isValidId(projectId) && isValidProject(incoming()) && incoming().projectId == projectId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
-      allow update: if isAdmin() && isValidId(projectId) && isValidProject(incoming()) && incoming().projectId == existing().projectId && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(projectId) && isValidProject(incoming()) && incoming().projectId == projectId && (!('projectId' in existing()) || incoming().projectId == existing().projectId) && (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt) && incoming().updatedAt == request.time;
       allow delete: if isAdmin() && isValidId(projectId);
     }
 
@@ -202,7 +202,7 @@ service cloud.firestore {
       allow get: if isAdmin() && isValidId(mediaId);
       allow list: if isAdmin();
       allow create: if isAdmin() && isValidId(mediaId) && isValidMediaAsset(incoming()) && incoming().mediaId == mediaId && incoming().createdAt == request.time;
-      allow update: if isAdmin() && isValidId(mediaId) && isValidMediaAsset(incoming()) && incoming().mediaId == existing().mediaId && incoming().createdAt == existing().createdAt;
+      allow update: if isAdmin() && isValidId(mediaId) && isValidMediaAsset(incoming()) && incoming().mediaId == mediaId && (!('mediaId' in existing()) || incoming().mediaId == existing().mediaId) && (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt);
       allow delete: if isAdmin() && isValidId(mediaId);
     }
 

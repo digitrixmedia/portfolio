@@ -6,6 +6,7 @@ import {
   updateCategory,
   deleteCategory,
   slugify,
+  formatAdminError,
 } from '../../lib/firestore-service';
 
 interface CategoriesManagerTabProps {
@@ -70,7 +71,7 @@ export const CategoriesManagerTab: React.FC<CategoriesManagerTabProps> = ({
       }
       resetForm();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to save category.');
+      setErrorMsg(formatAdminError(err));
     } finally {
       setSaving(false);
     }
@@ -82,7 +83,7 @@ export const CategoriesManagerTab: React.FC<CategoriesManagerTabProps> = ({
       await deleteCategory(cat.categoryId);
       setConfirmDelete(null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to delete category.');
+      setErrorMsg(formatAdminError(err));
     } finally {
       setSaving(false);
     }

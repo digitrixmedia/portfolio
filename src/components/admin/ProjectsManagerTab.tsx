@@ -11,7 +11,7 @@ import {
   FileEdit,
 } from 'lucide-react';
 import { Project, CategoryDoc } from '../../types/portfolio';
-import { updateProject } from '../../lib/firestore-service';
+import { updateProject, formatAdminError } from '../../lib/firestore-service';
 
 interface ProjectsManagerTabProps {
   projects: Project[];
@@ -35,6 +35,7 @@ export const ProjectsManagerTab: React.FC<ProjectsManagerTabProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | 'image' | 'video' | 'website' | 'gallery'>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     return projects.filter((p) => {
@@ -52,9 +53,12 @@ export const ProjectsManagerTab: React.FC<ProjectsManagerTabProps> = ({
 
   const toggleStatus = async (project: Project) => {
     setBusyId(project.id);
+    setActionError(null);
     try {
       const nextStatus = project.status === 'draft' ? 'published' : 'draft';
       await updateProject(project.id, { status: nextStatus });
+    } catch (err) {
+      setActionError(formatAdminError(err));
     } finally {
       setBusyId(null);
     }
@@ -62,8 +66,11 @@ export const ProjectsManagerTab: React.FC<ProjectsManagerTabProps> = ({
 
   const toggleFeatured = async (project: Project) => {
     setBusyId(project.id);
+    setActionError(null);
     try {
       await updateProject(project.id, { featured: !project.featured });
+    } catch (err) {
+      setActionError(formatAdminError(err));
     } finally {
       setBusyId(null);
     }
@@ -89,6 +96,19 @@ export const ProjectsManagerTab: React.FC<ProjectsManagerTabProps> = ({
           <span>New Project</span>
         </button>
       </div>
+
+      {actionError && (
+        <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-300 flex items-center justify-between gap-3">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-red-200 hover:text-white underline shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Filters Toolbar */}
       <div className="bg-[#111111] border border-white/10 rounded-xl p-4 flex flex-col lg:flex-row gap-3">

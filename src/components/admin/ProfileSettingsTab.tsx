@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Save, Upload, Loader2, CheckCircle2, User, Mail, Phone, Globe } from 'lucide-react';
 import { ProfileSettings } from '../../types/portfolio';
-import { saveProfileSettings } from '../../lib/firestore-service';
+import { saveProfileSettings, formatAdminError } from '../../lib/firestore-service';
 import { uploadPortfolioMedia } from '../../lib/storage-service';
 
 interface ProfileSettingsTabProps {
@@ -31,7 +31,7 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
     } catch (err) {
       setStatusMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Profile image upload failed.',
+        text: formatAdminError(err),
       });
     } finally {
       setUploadingImage(false);
@@ -51,7 +51,7 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
     } catch (err) {
       setStatusMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to save profile settings.',
+        text: formatAdminError(err),
       });
     } finally {
       setSaving(false);
@@ -241,7 +241,7 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
                 Instagram URL
               </label>
               <input
-                type="url"
+                type="text"
                 value={form.socialLinks.instagram}
                 onChange={(e) =>
                   setForm({
@@ -259,7 +259,7 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
                 LinkedIn URL
               </label>
               <input
-                type="url"
+                type="text"
                 value={form.socialLinks.linkedin}
                 onChange={(e) =>
                   setForm({
@@ -277,7 +277,7 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
                 Behance URL
               </label>
               <input
-                type="url"
+                type="text"
                 value={form.socialLinks.behance}
                 onChange={(e) =>
                   setForm({
@@ -295,7 +295,7 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
                 Personal / Studio Website URL
               </label>
               <input
-                type="url"
+                type="text"
                 value={form.website}
                 onChange={(e) => setForm({ ...form, website: e.target.value })}
                 placeholder="https://digitrixmedia.com"

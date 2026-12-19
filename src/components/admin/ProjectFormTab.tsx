@@ -24,7 +24,13 @@ import {
   MediaType,
   ProjectStatus,
 } from '../../types/portfolio';
-import { createProject, updateProject, slugify } from '../../lib/firestore-service';
+import {
+  createProject,
+  updateProject,
+  slugify,
+  normalizeExternalUrl,
+  formatAdminError,
+} from '../../lib/firestore-service';
 import { uploadPortfolioMedia } from '../../lib/storage-service';
 import { WebsitePreview } from '../project-viewer/WebsitePreview';
 
@@ -162,7 +168,7 @@ export const ProjectFormTab: React.FC<ProjectFormTabProps> = ({
       const res = await uploadPortfolioMedia(file, 'thumbnails', (p) => setThumbProgress(p));
       setThumbnailUrl(res.url);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Thumbnail upload failed.');
+      setErrorMsg(formatAdminError(err));
     } finally {
       setThumbProgress(null);
     }
@@ -186,7 +192,7 @@ export const ProjectFormTab: React.FC<ProjectFormTabProps> = ({
         setMediaUrl(res.url);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Media upload failed.');
+      setErrorMsg(formatAdminError(err));
     } finally {
       setMediaProgress(null);
     }
@@ -212,14 +218,14 @@ export const ProjectFormTab: React.FC<ProjectFormTabProps> = ({
         return next;
       });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Video upload failed.');
+      setErrorMsg(formatAdminError(err));
     } finally {
       setMultiVideoProgress(null);
     }
   };
 
   const handleAddVideoUrl = () => {
-    const trimmed = newVideoUrlInput.trim();
+    const trimmed = normalizeExternalUrl(newVideoUrlInput);
     if (!trimmed) return;
     setVideoUrls((prev) => {
       const next = [...prev, trimmed];
@@ -266,7 +272,7 @@ export const ProjectFormTab: React.FC<ProjectFormTabProps> = ({
       }
       setGalleryImages((prev) => [...prev, ...uploadedUrls]);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gallery upload failed.');
+      setErrorMsg(formatAdminError(err));
     } finally {
       setGalleryProgress(null);
     }
@@ -343,9 +349,9 @@ export const ProjectFormTab: React.FC<ProjectFormTabProps> = ({
             : effectiveThumb || primaryVideo,
         videoUrl: primaryVideo,
         videoUrls: cleanedVideos,
-        websiteUrl: websiteUrl.trim(),
-        instagramUrl: instagramUrl.trim(),
-        images: projectType === 'gallery' || projectType === 'image' ? galleryImages : [],
+        websiteUrl: normalizeExternalUrl(websiteUrl),
+        instagramUrl: normalizeExternalUrl(instagramUrl),
+        images: galleryImages,
         year: year.trim(),
         videoAspect:
           projectType === 'video' || cleanedVideos.length > 0 ? videoAspect : undefined,
@@ -367,7 +373,8 @@ export const ProjectFormTab: React.FC<ProjectFormTabProps> = ({
 
       onSaved();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to save project.');
+      setErrorMsg(formatAdminError(err));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
     }
@@ -562,7 +569,7 @@ export const ProjectFormTab: React.FC<ProjectFormTabProps> = ({
               Instagram Profile / Reel URL (Optional)
             </label>
             <input
-              type="url"
+              type="text"
               value={instagramUrl}
               onChange={(e) => setInstagramUrl(e.target.value)}
               placeholder="https://www.instagram.com/clienthandle/"
@@ -824,7 +831,7 @@ export const ProjectFormTab: React.FC<ProjectFormTabProps> = ({
               {multiVideoProgress !== null && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-[11px] font-mono text-[#C8FF00]">
-                    <span>Uploading videos to Firebase Storage...</span>
+                    <span>Uploading videos...</span>
                     <span>{multiVideoProgress}%</span>
                   </div>
                   <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
@@ -986,7 +993,7 @@ export const ProjectFormTab: React.FC<ProjectFormTabProps> = ({
                   Website URL *
                 </label>
                 <input
-                  type="url"
+                  type="text"
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
                   placeholder="https://client-website.com"
@@ -1182,6 +1189,12 @@ export const ProjectFormTab: React.FC<ProjectFormTabProps> = ({
             </button>
           </div>
         </div>
+
+        {errorMsg && (
+          <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-300">
+            {errorMsg}
+          </div>
+        )}
       </form>
 
       {/* Admin Website Preview Modal */}

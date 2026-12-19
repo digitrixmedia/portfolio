@@ -29,6 +29,7 @@ import {
   deleteProjectDoc,
   syncClientRosterToFirestore,
   OLD_SAMPLE_PROJECT_IDS,
+  formatAdminError,
 } from '../../lib/firestore-service';
 import { deleteStorageFileByUrl } from '../../lib/storage-service';
 import { OverviewTab } from './OverviewTab';
@@ -75,6 +76,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
   const [cleanupStorage, setCleanupStorage] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Route Guard: Redirect unauthenticated or unauthorized users to /admin
   useEffect(() => {
@@ -87,12 +89,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   useEffect(() => {
     if (!authReady || !user || !isAdmin) return;
 
+    const handleListenerError = (err: Error) => {
+      setSyncError(formatAdminError(err));
+    };
+
     const unsubProjects = subscribeAllProjects((items) => {
       setProjects(items);
       setProjectsLoaded(true);
-    });
-    const unsubCategories = subscribeCategories(setCategories);
-    const unsubMedia = subscribeMediaAssets(setMediaAssets);
+    }, handleListenerError);
+    const unsubCategories = subscribeCategories(setCategories, handleListenerError);
+    const unsubMedia = subscribeMediaAssets(setMediaAssets, handleListenerError);
 
     return () => {
       unsubProjects();
@@ -101,7 +107,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     };
   }, [authReady, user, isAdmin]);
 
-  // Automatically sync the 17 client websites & Instagram accounts if Firestore is empty or holds old starter samples
+  // Automatically sync the client websites & Instagram accounts on first setup or if old starter samples exist
   useEffect(() => {
     if (!authReady || !user || !isAdmin || !projectsLoaded || hasAttemptedAutoSync.current) {
       return;
@@ -110,7 +116,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     const hasOldSamples = projects.some((p) => OLD_SAMPLE_PROJECT_IDS.has(p.id));
     const alreadySyncedRoster = localStorage.getItem('digitrix_client_roster_v2_synced') === '1';
 
-    if (projects.length === 0 || hasOldSamples || !alreadySyncedRoster) {
+    if (hasOldSamples || !alreadySyncedRoster) {
       hasAttemptedAutoSync.current = true;
       setAutoSyncing(true);
       setSyncError(null);
@@ -119,7 +125,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           localStorage.setItem('digitrix_client_roster_v2_synced', '1');
         })
         .catch((err) => {
-          setSyncError(err instanceof Error ? err.message : 'Unable to sync portfolio items.');
+          setSyncError(formatAdminError(err));
         })
         .finally(() => {
           setAutoSyncing(false);
@@ -171,11 +177,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       if (cleanupStorage) {
         await deleteStorageFileByUrl(deleteTarget.thumbnailUrl || deleteTarget.thumbnail);
         if (deleteTarget.mediaUrl) await deleteStorageFileByUrl(deleteTarget.mediaUrl);
         if (deleteTarget.videoUrl) await deleteStorageFileByUrl(deleteTarget.videoUrl);
+        if (deleteTarget.videoUrls) {
+          for (const vUrl of deleteTarget.videoUrls) {
+            await deleteStorageFileByUrl(vUrl);
+          }
+        }
         if (deleteTarget.images) {
           for (const url of deleteTarget.images) {
             await deleteStorageFileByUrl(url);
@@ -184,6 +196,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       }
       await deleteProjectDoc(deleteTarget.id);
       setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(formatAdminError(err));
     } finally {
       setDeleting(false);
     }
@@ -391,7 +405,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       {deleteTarget && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
-          onClick={() => setDeleteTarget(null)}
+          onClick={() => {
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }}
         >
           <div
             className="max-w-md w-full bg-[#111111] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl"
@@ -411,6 +428,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
               </div>
             </div>
 
+            {deleteError && (
+              <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-xs text-red-300">
+                {deleteError}
+              </div>
+            )}
+
             <label className="flex items-center gap-2.5 p-3 bg-[#171717] rounded-xl border border-white/5 cursor-pointer text-xs text-neutral-300">
               <input
                 type="checkbox"
@@ -418,12 +441,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                 onChange={(e) => setCleanupStorage(e.target.checked)}
                 className="accent-[#C8FF00]"
               />
-              <span>Also clean up uploaded Firebase Storage files for this project</span>
+              <span>Also clean up uploaded media files for this project</span>
             </label>
 
             <div className="flex justify-end gap-3">
               <button
-                onClick={() => setDeleteTarget(null)}
+                onClick={() => {
+                  setDeleteTarget(null);
+                  setDeleteError(null);
+                }}
                 className="px-4 py-2 text-xs font-mono text-neutral-400 hover:text-white"
               >
                 Cancel

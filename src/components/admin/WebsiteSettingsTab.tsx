@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Save, Loader2, CheckCircle2, Palette, Layout, Star } from 'lucide-react';
 import { WebsiteSettings, Project } from '../../types/portfolio';
-import { saveWebsiteSettings, updateProject } from '../../lib/firestore-service';
+import { saveWebsiteSettings, updateProject, formatAdminError } from '../../lib/firestore-service';
 
 interface WebsiteSettingsTabProps {
   websiteSettings: WebsiteSettings;
@@ -30,7 +30,10 @@ export const WebsiteSettingsTab: React.FC<WebsiteSettingsTabProps> = ({
     setSaving(true);
     setStatusMsg(null);
     try {
-      await saveWebsiteSettings(form);
+      const safeAccent = /^#[0-9A-Fa-f]{3,8}$/.test(form.accentColor.trim())
+        ? form.accentColor.trim()
+        : '#C8FF00';
+      await saveWebsiteSettings({ ...form, accentColor: safeAccent });
       setStatusMsg({
         type: 'ok',
         text: 'Website settings saved to Firestore and synchronized across the live portfolio.',
@@ -38,7 +41,7 @@ export const WebsiteSettingsTab: React.FC<WebsiteSettingsTabProps> = ({
     } catch (err) {
       setStatusMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to save website settings.',
+        text: formatAdminError(err),
       });
     } finally {
       setSaving(false);
@@ -47,8 +50,14 @@ export const WebsiteSettingsTab: React.FC<WebsiteSettingsTabProps> = ({
 
   const toggleFeaturedProject = async (project: Project) => {
     setTogglingId(project.id);
+    setStatusMsg(null);
     try {
       await updateProject(project.id, { featured: !project.featured });
+    } catch (err) {
+      setStatusMsg({
+        type: 'err',
+        text: formatAdminError(err),
+      });
     } finally {
       setTogglingId(null);
     }
