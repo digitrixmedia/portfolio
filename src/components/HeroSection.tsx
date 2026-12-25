@@ -106,6 +106,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <span className="text-accent">·</span>
           <span>AI Specialist</span>
           <span className="text-accent">·</span>
+          <span>Event Management</span>
+          <span className="text-accent">·</span>
+          <span>Artist Management</span>
+          <span className="text-accent">·</span>
+          <span>Club &amp; Social Events</span>
+          <span className="text-accent">·</span>
+          <span>DJs &amp; Live Bookings</span>
+          <span className="text-accent">·</span>
           <span>Digital Marketing</span>
           <span className="text-accent">·</span>
           <span>Graphic Design</span>

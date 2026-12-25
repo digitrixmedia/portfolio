@@ -70,5 +70,19 @@ export const SERVICES: ServiceItem[] = [
     title: 'AI-Powered Creative Production',
     description: 'Harnessing state-of-the-art generative visual models, AI concept iteration, and synthetic asset synthesis for rapid prototyping.',
     deliverables: ['Generative Key Visuals', 'Rapid Concept Iteration', 'Synthetic Visual Assets', 'Custom Prompt Engineering']
+  },
+  {
+    id: 'event-management',
+    number: '11',
+    title: 'Event Management',
+    description: 'End-to-end planning, curation, hosting, and production for club nights, private social events, launch parties, and live experiences.',
+    deliverables: ['Club Nights & Afterparties', 'Social Events & Galas', 'Venue & Production Setup', 'Guestlist & Event Promotion']
+  },
+  {
+    id: 'artist-management',
+    number: '12',
+    title: 'Artist Management',
+    description: 'Dedicated representation, bookings, positioning, and tour coordination for DJs, singers, vocalists, and live stage performers.',
+    deliverables: ['DJ & Singer Bookings', 'Press Kits & Branding', 'Technical Rider Coordination', 'Brand Collaborations']
   }
 ];

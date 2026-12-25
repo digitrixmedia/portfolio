@@ -130,6 +130,28 @@ export const CategoriesManagerTab: React.FC<CategoriesManagerTabProps> = ({
             </div>
           )}
 
+          {!editingId && (
+            <div className="flex flex-wrap items-center gap-2">
+              {['Event Management', 'Artist Management']
+                .filter((label) => !categories.some((c) => c.name.toLowerCase() === label.toLowerCase()))
+                .map((label) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      setName(label);
+                      setSlug(slugify(label));
+                      setSortOrder(categories.length + 1);
+                      setErrorMsg(null);
+                    }}
+                    className="px-3 py-1.5 bg-[#171717] border border-white/10 hover:border-[#C8FF00] text-[11px] font-mono text-neutral-300 hover:text-[#C8FF00] rounded-lg transition-colors"
+                  >
+                    + Quick Fill: {label}
+                  </button>
+                ))}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-neutral-400 mb-1.5">

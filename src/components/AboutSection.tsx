@@ -14,11 +14,13 @@ export const AboutSection: React.FC = () => {
     'Interactive Website Design (Figma to Code)',
     'Digital & Performance Marketing Systems',
     'Post-Production & DaVinci Color Grading',
-    'Generative AI Creative Workflows'
+    'Generative AI Creative Workflows',
+    'Club & Social Event Management',
+    'Artist Management (DJs & Singers)'
   ];
 
   const stats = [
-    { label: 'Focus Disciplines', value: '06+', sub: 'Design, Film, Web, AI' },
+    { label: 'Focus Disciplines', value: '08+', sub: 'Design, Film, Events, Artists' },
     { label: 'Media Formats', value: '04', sub: 'Image, Reel, Web, Gallery' },
     { label: 'Production Workflow', value: '04-Step', sub: 'Discover to Deliver' },
     { label: 'Availability', value: 'Open', sub: 'Select Commissions' }

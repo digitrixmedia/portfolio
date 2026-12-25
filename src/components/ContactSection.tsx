@@ -1,17 +1,27 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Mail, MessageCircle, ArrowUpRight, Send, CheckCircle2, Instagram, Linkedin, Phone } from 'lucide-react';
 import { usePortfolio } from '../contexts/PortfolioContext';
 
-export const ContactSection: React.FC = () => {
+interface ContactSectionProps {
+  preselectedService?: string;
+}
+
+export const ContactSection: React.FC<ContactSectionProps> = ({ preselectedService }) => {
   const { profileSettings } = usePortfolio();
 
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    service: 'Creative Direction',
+    service: preselectedService || 'Creative Direction',
     budget: 'Discuss Scope',
     message: '',
   });
+
+  useEffect(() => {
+    if (preselectedService) {
+      setFormData((prev) => ({ ...prev, service: preselectedService }));
+    }
+  }, [preselectedService]);
 
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -49,7 +59,7 @@ export const ContactSection: React.FC = () => {
         {/* Section Header */}
         <div className="mb-16">
           <div className="flex items-center gap-2 text-xs font-mono text-accent uppercase tracking-widest mb-3">
-            <span>05</span>
+            <span>06</span>
             <span>/</span>
             <span>Initiate Collaboration</span>
           </div>
@@ -283,6 +293,8 @@ export const ContactSection: React.FC = () => {
                       <option>Website Design & Dev</option>
                       <option>Digital Marketing Campaign</option>
                       <option>AI-Powered Production</option>
+                      <option>Event Management (Club / Social)</option>
+                      <option>Artist Management (DJ / Singer)</option>
                     </select>
                   </div>
 

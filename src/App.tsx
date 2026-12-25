@@ -6,6 +6,7 @@ import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { PortfolioSection } from './components/PortfolioSection';
+import { EventsArtistsSection } from './components/EventsArtistsSection';
 import { ServicesSection } from './components/ServicesSection';
 import { ProcessSection } from './components/ProcessSection';
 import { ContactSection } from './components/ContactSection';
@@ -20,6 +21,7 @@ const PublicPortfolioView: React.FC<{ onNavigate: (path: string) => void }> = ({
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [selectedVideoIndex, setSelectedVideoIndex] = useState<number | undefined>(undefined);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [preselectedService, setPreselectedService] = useState<string | undefined>(undefined);
 
   const handleSelectProject = (project: Project, initialVideoIndex?: number) => {
     setSelectedProject(project);
@@ -36,6 +38,11 @@ const PublicPortfolioView: React.FC<{ onNavigate: (path: string) => void }> = ({
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
+  };
+
+  const handleBookService = (serviceName: string) => {
+    setPreselectedService(serviceName);
+    scrollToSection('contact');
   };
 
   const handleOpenShowreel = () => {
@@ -72,7 +79,14 @@ const PublicPortfolioView: React.FC<{ onNavigate: (path: string) => void }> = ({
           onSelectProject={handleSelectProject}
         />
 
-        {/* 10 Creative Services */}
+        {/* Club/Social Events & Artist Management (DJs, Singers) */}
+        <EventsArtistsSection
+          projects={projects}
+          onSelectProject={(proj) => handleSelectProject(proj)}
+          onBookService={handleBookService}
+        />
+
+        {/* 12 Creative, Event & Artist Services */}
         <ServicesSection
           onSelectServiceCTA={() => scrollToSection('contact')}
         />
@@ -81,7 +95,7 @@ const PublicPortfolioView: React.FC<{ onNavigate: (path: string) => void }> = ({
         <ProcessSection />
 
         {/* Contact & Inquiries */}
-        <ContactSection />
+        <ContactSection preselectedService={preselectedService} />
       </main>
 
       {/* Minimal Footer with Admin CMS entry */}

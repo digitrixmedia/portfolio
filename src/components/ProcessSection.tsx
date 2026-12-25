@@ -13,7 +13,7 @@ export const ProcessSection: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
           <div>
             <div className="flex items-center gap-2 text-xs font-mono text-[#C8FF00] uppercase tracking-widest mb-3">
-              <span>04</span>
+              <span>05</span>
               <span>/</span>
               <span>Creative Methodology</span>
             </div>
